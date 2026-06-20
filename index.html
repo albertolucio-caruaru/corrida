@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d1322">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treino Maceió">
+<title>Treino · Meia de Maceió</title>
+<style>
+  :root{
+    --bg:#0d1322; --bg2:#0f1728; --surface:#18223a; --surface2:#1f2b48;
+    --line:#2b3a59; --ink:#eaeef7; --muted:#8b97b0;
+    --dawn:#ff8a4c; --dawn2:#ffb169; --gold:#f4c14b; --done:#57c79a;
+    --leve:#7aa6e8; --inter:#5bc6e8; --ativa:#b79cff;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --navh:64px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--sans);
+    line-height:1.5; min-height:100vh; padding-bottom:calc(var(--navh) + env(safe-area-inset-bottom));
+    background-image:radial-gradient(120% 60% at 50% -10%, rgba(255,138,76,.18), rgba(13,19,34,0) 60%);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:18px 16px 8px}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+  h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.01em}
+  .screen{display:none}
+  .screen.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.screen.active{animation:none}}
+
+  /* countdown */
+  .count{
+    background:linear-gradient(150deg,#1a2236,#141d31);
+    border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:16px;
+    position:relative; overflow:hidden;
+  }
+  .count::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;
+    background:radial-gradient(circle,rgba(255,138,76,.35),rgba(255,138,76,0) 70%);pointer-events:none}
+  .count .big{font-family:var(--mono);font-size:64px;font-weight:700;line-height:1;color:var(--dawn);letter-spacing:-.03em}
+  .count .unit{font-size:15px;color:var(--muted);margin-top:2px}
+  .count .race{margin-top:14px;font-size:13px;color:var(--ink)}
+  .count .race b{color:var(--gold)}
+  .prog{height:6px;background:#0c1322;border-radius:99px;margin-top:12px;overflow:hidden;border:1px solid var(--line)}
+  .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--dawn),var(--dawn2))}
+
+  /* cards */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+  .badge{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;
+    text-transform:uppercase;padding:4px 10px;border-radius:99px;border:1px solid currentColor}
+  .today h2{font-size:26px;margin:12px 0 4px}
+  .today .detail{color:var(--muted);font-size:15px}
+  .today .hint{margin-top:14px;font-family:var(--mono);font-size:13px;color:var(--ink);
+    background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .rest h2{font-size:22px;margin:10px 0 4px}
+  .next{margin-top:14px;font-size:14px;color:var(--muted)}
+  .next b{color:var(--ink)}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;
+    border:none;border-radius:14px;padding:14px;font-family:var(--sans);font-size:15px;font-weight:700;
+    cursor:pointer;background:var(--dawn);color:#1a0f06;transition:transform .08s}
+  .btn:active{transform:scale(.98)}
+  .btn.is-done{background:transparent;color:var(--done);border:1px solid var(--done)}
+  .btn svg{width:18px;height:18px}
+
+  /* schedule */
+  .progline{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .progline .n{font-family:var(--mono);font-size:13px;color:var(--muted)}
+  .wkhead{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--muted);margin:18px 2px 8px}
+  .row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);
+    border-radius:14px;padding:12px 13px;margin-bottom:8px;cursor:pointer;transition:border-color .15s}
+  .row.today{border-color:var(--dawn);box-shadow:0 0 0 1px rgba(255,138,76,.35)}
+  .row .date{font-family:var(--mono);font-size:12px;color:var(--muted);width:54px;flex:none;text-align:center;line-height:1.25}
+  .row .date b{display:block;color:var(--ink);font-size:13px}
+  .bar{width:3px;align-self:stretch;border-radius:2px;flex:none}
+  .row .body{flex:1;min-width:0}
+  .row .ttl{font-size:14px;font-weight:700}
+  .row .sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .check{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+  .row.done .check{background:var(--done);border-color:var(--done)}
+  .row.done .ttl{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+  .check svg{width:14px;height:14px;opacity:0;color:#0d1322}
+  .row.done .check svg{opacity:1}
+
+  /* ritmos */
+  .pace{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .pace .lab{font-size:13px;color:var(--muted)}
+  .pace .lab b{display:block;color:var(--ink);font-size:15px;font-weight:700;margin-bottom:2px}
+  .pace .val{font-family:var(--mono);font-size:19px;font-weight:700;text-align:right;white-space:nowrap}
+  .note{font-size:13px;color:var(--muted);background:var(--surface);border:1px dashed var(--line);
+    border-radius:14px;padding:14px;margin-top:6px}
+  .note b{color:var(--dawn2)}
+
+  /* guia */
+  details{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+  summary{list-style:none;cursor:pointer;padding:15px 16px;font-weight:700;font-size:15px;
+    display:flex;align-items:center;justify-content:space-between}
+  summary::-webkit-details-marker{display:none}
+  summary .chev{transition:transform .2s;color:var(--muted)}
+  details[open] summary .chev{transform:rotate(90deg)}
+  .gbody{padding:0 16px 16px;font-size:14px;color:#cdd5e6}
+  .gbody p{margin:0 0 10px}
+  .gbody ul{margin:0 0 6px;padding-left:18px}
+  .gbody li{margin-bottom:7px}
+  .gbody b{color:var(--ink)}
+  .gbody .mono{font-family:var(--mono);color:var(--dawn2)}
+
+  h2.scr{font-size:22px;margin:4px 0 14px}
+
+  /* bottom nav */
+  nav{position:fixed;bottom:0;left:0;right:0;height:calc(var(--navh) + env(safe-area-inset-bottom));
+    padding-bottom:env(safe-area-inset-bottom);
+    background:rgba(15,23,40,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+    display:flex;z-index:10}
+  nav button{flex:1;background:none;border:none;color:var(--muted);font-family:var(--sans);font-size:11px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:0}
+  nav button svg{width:22px;height:22px}
+  nav button.active{color:var(--dawn)}
+  :focus-visible{outline:2px solid var(--dawn2);outline-offset:2px;border-radius:8px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <!-- HOJE -->
+  <section class="screen active" id="s-hoje">
+    <div class="eyebrow">Treino do dia</div>
+    <div class="count" style="margin-top:10px">
+      <div class="big" id="cdDays">–</div>
+      <div class="unit" id="cdUnit">dias para a prova</div>
+      <div class="race">Meia Maratona de <b>Maceió</b> · 1º ago 2026</div>
+      <div class="prog"><i id="cdBar" style="width:0%"></i></div>
+    </div>
+    <div id="todayHost"></div>
+  </section>
+
+  <!-- PLANO -->
+  <section class="screen" id="s-plano">
+    <h2 class="scr">Cronograma</h2>
+    <div class="progline">
+      <span class="n" id="progTxt">0 de 19 concluídos</span>
+      <span class="n" id="progPct">0%</span>
+    </div>
+    <div class="prog" style="margin-bottom:6px"><i id="progBar" style="width:0%"></i></div>
+    <div id="planHost"></div>
+  </section>
+
+  <!-- RITMOS -->
+  <section class="screen" id="s-ritmos">
+    <h2 class="scr">Ritmos</h2>
+    <div class="pace"><div class="lab"><b>Leve / fácil</b>terça e miolo do longão</div><div class="val" style="color:var(--leve)">6'30"–6'50"<br><span style="font-size:12px;color:var(--muted)">FC 150–160</span></div></div>
+    <div class="pace"><div class="lab"><b>Ritmo de prova</b>FC ~175 · só frases curtas</div><div class="val" style="color:var(--dawn)">5'50"–5'55"<br><span style="font-size:12px;color:var(--muted)">sub 2h05</span></div></div>
+    <div class="pace"><div class="lab"><b>Limiar / tempo</b>cruise intervals</div><div class="val" style="color:var(--gold)">11,0 km/h<br><span style="font-size:12px;color:var(--muted)">5'27"/km</span></div></div>
+    <div class="pace"><div class="lab"><b>Intervalado / VO₂</b>tiros fortes</div><div class="val" style="color:var(--inter)">12–13,5 km/h<br><span style="font-size:12px;color:var(--muted)">5'00"–4'27"</span></div></div>
+    <div class="note">Seu limiar real fica em <b>175–178 bpm</b>, acima dos 162 do relógio. Confie na sensação (teste da fala), não na zona do aparelho — ele te faz frear cedo demais.</div>
+  </section>
+
+  <!-- GUIA -->
+  <section class="screen" id="s-guia">
+    <h2 class="scr">Guia</h2>
+
+    <details><summary>Como fazer a terça <span class="chev">›</span></summary>
+      <div class="gbody">
+        <p>Curta, leve e quase sempre do mesmo tamanho — <b>~7 km, uns 45 min</b>. É de propósito: ela não é treino forte, é recuperação ativa.</p>
+        <p>Os treinos que contam são a quinta (intensidade) e o sábado (volume). Se a terça virar longa ou rápida, rouba energia desses dois.</p>
+        <p>Ritmo de conversa: você recita um versículo em voz alta sem ofegar. Vai parecer fácil demais — é assim mesmo.</p>
+      </div>
+    </details>
+
+    <details><summary>Como fazer o longão <span class="chev">›</span></summary>
+      <div class="gbody">
+        <p>Tem duas velocidades dentro dele. A maior parte é leve; dentro há um <b>trecho contínuo em ritmo de prova</b> (o bloco marcado no plano). Não é o longão inteiro forte.</p>
+        <ul>
+          <li><b>Comece sempre leve.</b> Os primeiros km são aquecimento.</li>
+          <li><b>Miolo leve</b> = a maior parte, ritmo de conversa.</li>
+          <li><b>Bloco de prova:</b> trecho contínuo a <span class="mono">5'50"–5'55"/km</span>. Ensaio de segurar o ritmo com a perna cansada.</li>
+          <li><b>Energia:</b> de 16 km p/ cima leve água; nos de 17–18 km teste um gel. Nunca estreie nada no dia da prova.</li>
+          <li><b>Grupo de sábado</b> puxa o ritmo: nos trechos leves, deixe ir e corra no seu passo.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details><summary>As quintas — o que sentir <span class="chev">›</span></summary>
+      <div class="gbody">
+        <p>Sempre: aquece 8 min a 7,5 km/h e desaquece 5 min a 6,5. Muda só a série.</p>
+        <ul>
+          <li><b>25/06 · VO₂ base:</b> tiro "duro mas controlado", faria mais 30 s.</li>
+          <li><b>02/07 · Limiar:</b> o que mais paga. "Confortavelmente forte".</li>
+          <li><b>09/07 · VO₂ longo:</b> a mais dura — pode ir fundo (sábado é leve).</li>
+          <li><b>16/07 · Limiar moderado:</b> contida, não chegue pesado no pico.</li>
+          <li><b>23/07 · Afiar:</b> rápido e curto, saia com gás sobrando.</li>
+          <li><b>30/07 · Ativação:</b> só lembra as pernas, 48 h da prova.</li>
+        </ul>
+        <p><b>Academia:</b> nas quintas duras (02 e 09/07) segure as pernas na quarta. Na semana da prova, sem agachamento pesado.</p>
+      </div>
+    </details>
+
+    <details><summary>Estratégia da prova <span class="chev">›</span></summary>
+      <div class="gbody">
+        <p>Largue controlado e acelere no fim (ritmo constante ou levemente negativo). O erro que arruína meia é largar no ritmo do pelotão.</p>
+        <ul>
+          <li><b>Km 1–4:</b> <span class="mono">6'00"/km</span>. Segure o freio.</li>
+          <li><b>Km 5–15:</b> assenta em <span class="mono">5'50"–5'55"</span>.</li>
+          <li><b>Km 15 ao fim:</b> se há reserva, aperta.</li>
+          <li><b>Plano B:</b> <span class="mono">6'05"–6'10"</span> ainda é marca muito acima da primeira meia.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details><summary>Maceió — o que muda <span class="chev">›</span></summary>
+      <div class="gbody">
+        <p><b>Úmida e ao nível do mar:</b> a umidade sobe a FC no mesmo ritmo. Hidrate nos dias anteriores e largue "fresco".</p>
+        <p><b>A favor:</b> percurso plano e nível do mar, contra a subida e a altitude de Caruaru. Boa parte do ganho de tempo vem daí.</p>
+      </div>
+    </details>
+
+    <details><summary>Lembretes <span class="chev">›</span></summary>
+      <div class="gbody">
+        <ul>
+          <li>Dor muscular é normal; dor articular que muda a passada, não. Não corra através dela.</li>
+          <li>O ganho do taper vem do descanso. Vai parecer "pouco treino" — é o ponto.</li>
+          <li>Sono e alimentação nas 2 semanas finais valem tanto quanto os treinos.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</div>
+
+<nav id="nav">
+  <button data-go="hoje" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Hoje</button>
+  <button data-go="plano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Plano</button>
+  <button data-go="ritmos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M9 2h6"/></svg>Ritmos</button>
+  <button data-go="guia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 012-2h13v18H6a2 2 0 01-2-2z"/><path d="M9 7h7M9 11h7"/></svg>Guia</button>
+</nav>
+
+<script>
+const RACE = new Date(2026,7,1);          // 1 ago 2026
+const START = new Date(2026,5,21);         // 21 jun 2026
+const PLAN = [
+ {d:'2026-06-21',wd:'Dom',t:'longao',ttl:'Longão · 15 km',sub:'3 km finais em ritmo de prova',wk:1},
+ {d:'2026-06-23',wd:'Ter',t:'leve',ttl:'Leve · 7 km',sub:'fácil, conversando',wk:1},
+ {d:'2026-06-25',wd:'Qui',t:'inter',ttl:'Intervalado',sub:'8 × 1 min a 13,0 km/h · rec. 2 min a 6,5',wk:1},
+ {d:'2026-06-27',wd:'Sáb',t:'longao',ttl:'Longão · 16 km',sub:'5–6 km em ritmo de prova no meio',wk:2},
+ {d:'2026-06-30',wd:'Ter',t:'leve',ttl:'Leve · 7 km',sub:'fácil, sem pressa',wk:2},
+ {d:'2026-07-02',wd:'Qui',t:'inter',ttl:'Intervalado',sub:'4 × 5 min a 11,0 km/h · rec. 90 s · o que mais paga',wk:2},
+ {d:'2026-07-04',wd:'Sáb',t:'longao',ttl:'Longão · 17 km',sub:'progressivo, final mais forte',wk:2},
+ {d:'2026-07-07',wd:'Ter',t:'leve',ttl:'Leve · 7 km',sub:'fácil',wk:3},
+ {d:'2026-07-09',wd:'Qui',t:'inter',ttl:'Intervalado',sub:'5 × 3 min a 12,0 km/h · rec. 2 min · a mais dura',wk:3},
+ {d:'2026-07-11',wd:'Sáb',t:'longao',ttl:'Longão · 16 km',sub:'tudo leve — semana de alívio',wk:3},
+ {d:'2026-07-14',wd:'Ter',t:'leve',ttl:'Leve · 6–7 km',sub:'fácil',wk:4},
+ {d:'2026-07-16',wd:'Qui',t:'inter',ttl:'Intervalado',sub:'4 × 4 min a 11,0 km/h · rec. 90 s · contida',wk:4},
+ {d:'2026-07-18',wd:'Sáb',t:'pico',ttl:'Longão PICO · 18 km',sub:'8–10 km em ritmo de prova — ensaio geral',wk:4},
+ {d:'2026-07-21',wd:'Ter',t:'leve',ttl:'Leve · 6 km',sub:'fácil',wk:5},
+ {d:'2026-07-23',wd:'Qui',t:'inter',ttl:'Intervalado',sub:'5 × 2 min a 12,5 km/h · rec. 2 min · afiar',wk:5},
+ {d:'2026-07-25',wd:'Sáb',t:'longao',ttl:'Longão · 12 km',sub:'2 km finais em ritmo de prova',wk:5},
+ {d:'2026-07-28',wd:'Ter',t:'leve',ttl:'Leve · 5 km',sub:'bem leve',wk:6},
+ {d:'2026-07-30',wd:'Qui',t:'ativa',ttl:'Ativação',sub:'4 × 1 min a 11,5 km/h · rec. completa · 48 h da prova',wk:6},
+ {d:'2026-08-01',wd:'Sáb',t:'prova',ttl:'PROVA · Meia de Maceió',sub:'largue controlado, acelere no fim',wk:6},
+];
+const TYPES = {
+ leve:{label:'Leve',c:'#7aa6e8'}, longao:{label:'Longão',c:'#ff8a4c'}, inter:{label:'Intervalado',c:'#5bc6e8'},
+ pico:{label:'Pico',c:'#f4c14b'}, ativa:{label:'Ativação',c:'#b79cff'}, prova:{label:'Prova',c:'#f4c14b'},
+};
+const HINT = {
+ leve:'Alvo: 6\'30"–6\'50"/km · conversando à vontade',
+ longao:'Miolo leve + bloco a 5\'50"–5\'55"/km',
+ pico:'Aquece 5 km + 8–10 km a 5\'50"–5\'55" · ensaio geral',
+ inter:'Aquece 8 min/7,5 → série → desaq 5 min/6,5',
+ ativa:'Curtíssimo, sem desgaste. Só ativar.',
+ prova:'Km 1–4 a 6\'00", depois 5\'50"–5\'55". Negative split.',
+};
+
+// --- storage: tries Claude artifact storage, then the phone's browser storage, then memory ---
+const store = {
+  mem:{},
+  async get(k){
+    try{ if(window.storage){ const r=await window.storage.get(k); return r?r.value:null; } }catch(e){}
+    try{ const v=localStorage.getItem(k); if(v!==null) return v; }catch(e){}
+    return this.mem[k]??null;
+  },
+  async set(k,v){
+    try{ if(window.storage){ await window.storage.set(k,v); } }catch(e){}
+    try{ localStorage.setItem(k,v); }catch(e){}
+    this.mem[k]=v;
+  },
+};
+let DONE = new Set();
+
+function todayStr(){ const n=new Date(); return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'); }
+function dayNum(d){ return Math.floor(d.getTime()/86400000); }
+const ICON_CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>';
+
+function renderCountdown(){
+  const t=new Date(); t.setHours(0,0,0,0);
+  const days=Math.max(0, dayNum(RACE)-dayNum(t));
+  const el=document.getElementById('cdDays');
+  const unit=document.getElementById('cdUnit');
+  if(days===0){ el.textContent='HOJE'; el.style.fontSize='44px'; unit.textContent='é o dia da prova — bom proveito!'; }
+  else { el.textContent=days; unit.textContent=days===1?'dia para a prova':'dias para a prova'; }
+  const span=dayNum(RACE)-dayNum(START);
+  const gone=dayNum(t)-dayNum(START);
+  const pct=Math.max(0,Math.min(100, Math.round(gone/span*100)));
+  document.getElementById('cdBar').style.width=pct+'%';
+}
+
+function renderToday(){
+  const ts=todayStr();
+  const host=document.getElementById('todayHost');
+  const s=PLAN.find(x=>x.d===ts);
+  if(s){
+    const ty=TYPES[s.t]; const done=DONE.has(s.d);
+    host.innerHTML=
+     '<div class="card today">'+
+       '<span class="badge" style="color:'+ty.c+'">'+ty.label+'</span>'+
+       '<h2>'+s.ttl+'</h2>'+
+       '<div class="detail">'+s.sub+'</div>'+
+       '<div class="hint">'+HINT[s.t]+'</div>'+
+       '<button class="btn'+(done?' is-done':'')+'" id="doneBtn">'+(done?ICON_CHECK+' Concluído':'Marcar como feito')+'</button>'+
+     '</div>';
+    document.getElementById('doneBtn').onclick=()=>toggle(s.d);
+  } else {
+    const next=PLAN.find(x=>x.d>ts);
+    const nd=next?fmt(next.d):'—';
+    host.innerHTML=
+     '<div class="card rest">'+
+       '<span class="badge" style="color:var(--muted)">Descanso</span>'+
+       '<h2>Hoje é dia de descanso</h2>'+
+       '<div class="detail">Recuperar também é treino. Aproveite.</div>'+
+       (next?'<div class="next">Próximo: <b>'+next.ttl+'</b><br>'+next.wd+' '+nd+'</div>':'')+
+     '</div>';
+  }
+}
+
+function fmt(iso){ const [y,m,d]=iso.split('-'); return d+'/'+m; }
+
+function renderPlan(){
+  const host=document.getElementById('planHost'); const ts=todayStr();
+  let html=''; let curWk=0;
+  PLAN.forEach(s=>{
+    if(s.wk!==curWk){ curWk=s.wk; html+='<div class="wkhead">Semana '+curWk+'</div>'; }
+    const ty=TYPES[s.t]; const done=DONE.has(s.d); const isToday=s.d===ts;
+    html+='<div class="row'+(done?' done':'')+(isToday?' today':'')+'" data-d="'+s.d+'">'+
+      '<div class="date">'+s.wd+'<b>'+fmt(s.d)+'</b></div>'+
+      '<div class="bar" style="background:'+ty.c+'"></div>'+
+      '<div class="body"><div class="ttl">'+s.ttl+'</div><div class="sub">'+s.sub+'</div></div>'+
+      '<div class="check">'+ICON_CHECK+'</div>'+
+    '</div>';
+  });
+  host.innerHTML=html;
+  host.querySelectorAll('.row').forEach(r=>r.onclick=()=>toggle(r.dataset.d));
+  renderProgress();
+}
+
+function renderProgress(){
+  const n=DONE.size, tot=PLAN.length;
+  const pct=Math.round(n/tot*100);
+  document.getElementById('progTxt').textContent=n+' de '+tot+' concluídos';
+  document.getElementById('progPct').textContent=pct+'%';
+  document.getElementById('progBar').style.width=pct+'%';
+}
+
+async function toggle(d){
+  if(DONE.has(d)) DONE.delete(d); else DONE.add(d);
+  await store.set('done', JSON.stringify([...DONE]));
+  renderToday(); renderPlan();
+}
+
+// nav
+document.getElementById('nav').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.screen').forEach(sc=>sc.classList.remove('active'));
+  document.getElementById('s-'+b.dataset.go).classList.add('active');
+  window.scrollTo({top:0,behavior:'instant'});
+});
+
+(async function init(){
+  const raw=await store.get('done');
+  if(raw){ try{ DONE=new Set(JSON.parse(raw)); }catch(e){} }
+  renderCountdown(); renderToday(); renderPlan();
+})();
+</script>
+</body>
+</html>
